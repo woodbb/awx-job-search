@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{% if job %}Job {{ job.id }}{% else %}Job not found{% endif %} - AWX Job Search{% endblock %}
+
+{% block content %}
+  <a class="back-link" href="{{ url_for('index') }}">&larr; Back to search</a>
+
+  {% if job %}
+    <section class="page-intro">
+      <h1>Job #{{ job.id }} &mdash; {{ job.name }}</h1>
+      <p>
+        <a class="awx-link"
+           href="{{ awx_host.rstrip('/') }}/#/jobs/{{ 'workflow' if job.kind == 'workflow_job' else 'playbook' }}/{{ job.id }}/output"
+           target="_blank" rel="noopener noreferrer">View in AWX &rarr;</a>
+      </p>
+    </section>
+
+    <section class="card">
+      <table class="detail-table">
+        <tr><th>Type</th><td>{{ 'Workflow Job' if job.kind == 'workflow_job' else 'Job' }}</td></tr>
+        <tr><th>Template</th><td>{{ job.job_template_name }}</td></tr>
+        <tr><th>Status</th><td><span class="badge badge-{{ job.status }}">{{ job.status }}</span></td></tr>
+        <tr><th>Job Type</th><td>{{ job.job_type }}</td></tr>
+        <tr><th>Launch Type</th><td>{{ job.launch_type }}</td></tr>
+        <tr><th>Created</th><td>{{ job.created }}</td></tr>
+        <tr><th>Started</th><td>{{ job.started }}</td></tr>
+        <tr><th>Finished</th><td>{{ job.finished }}</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Extra Vars</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Key</th><th>Value</th></tr></thead>
+          <tbody>
+            {% for k, v in job.extra_vars.items()|sort %}
+              <tr><td>{{ k }}</td><td>{{ v }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Raw extra_vars JSON</h2>
+      <pre>{{ job.extra_vars_raw }}</pre>
+    </section>
+  {% else %}
+    <section class="page-intro">
+      <h1>Job #{{ job_id }} not found</h1>
+      <p class="subtle">Could not load this job live from AWX. It may not exist, or the AWX API may be unreachable.</p>
+    </section>
+  {% endif %}
+{% endblock %}

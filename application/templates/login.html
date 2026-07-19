@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Log in - AWX Job Search{% endblock %}
+
+{% block content %}
+  <section class="login-wrap">
+    <div class="card login-card">
+      <div class="login-header">
+        <span class="brand-mark brand-mark-lg" aria-hidden="true">⚙</span>
+        <h1>AWX Job Search</h1>
+        <p class="subtle">Sign in with your AWX username and password.</p>
+      </div>
+
+      <form method="post" action="{{ url_for('login') }}" class="login-form">
+        <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+
+        <label class="field">
+          <span class="field-label">Username</span>
+          <input class="input" type="text" name="username" value="{{ username or '' }}" autocomplete="username" autofocus required>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Password</span>
+          <input class="input" type="password" name="password" autocomplete="current-password" required>
+        </label>
+
+        <label class="field field-checkbox">
+          <input type="checkbox" name="override_host" id="override_host" {% if override_host_enabled %}checked{% endif %}>
+          <span>Use a different AWX URL for this login</span>
+        </label>
+
+        <label class="field" id="awx_host_override_field" {% if not override_host_enabled %}hidden{% endif %}>
+          <span class="field-label">AWX URL override</span>
+          <input class="input" type="text" name="awx_host_override" placeholder="https://awx.example.com"
+                 value="{{ host_override_raw or '' }}">
+        </label>
+
+        <label class="field field-checkbox">
+          <input type="checkbox" name="skip_ssl_verify" id="skip_ssl_verify" {% if skip_ssl_verify %}checked{% endif %}>
+          <span>Skip SSL certificate validation</span>
+        </label>
+
+        <button type="submit" class="btn btn-primary login-submit">Log in</button>
+      </form>
+
+      <p class="subtle login-footer">
+        Authenticating against <code>{{ awx_host }}</code> by default. Your credentials are used only to
+        query AWX on your behalf and are never shared with a third party.
+      </p>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById("override_host");
+      var field = document.getElementById("awx_host_override_field");
+      if (!toggle || !field) return;
+      toggle.addEventListener("change", function () {
+        field.hidden = !toggle.checked;
+      });
+    })();
+  </script>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}AWX Job Search{% endblock %}
+
+{% block content %}
+  <section class="page-intro">
+    <h1>Search AWX jobs by extra_vars</h1>
+    <p class="subtle">Every search queries the AWX API live &mdash; nothing is cached locally.</p>
+  </section>
+
+  <section class="card search-card">
+    <form action="{{ url_for('search') }}" method="get" id="search-form">
+      <div id="pair-rows" class="pair-rows">
+        {% if search_pairs %}
+          {% for k, v in search_pairs %}
+            <div class="pair-row">
+              <select name="key" class="input">
+                <option value="">-- select extra_var key --</option>
+                {% for key in keys %}
+                  <option value="{{ key }}" {% if key == k %}selected{% endif %}>{{ key }}</option>
+                {% endfor %}
+              </select>
+              <input type="text" name="value" list="value-list" class="input" placeholder="value contains..." value="{{ v }}">
+              <button type="button" class="icon-btn remove-row" onclick="removeRow(this)" aria-label="Remove filter">&times;</button>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="pair-row">
+            <select name="key" class="input">
+              <option value="">-- select extra_var key --</option>
+              {% for key in keys %}
+                <option value="{{ key }}">{{ key }}</option>
+              {% endfor %}
+            </select>
+            <input type="text" name="value" list="value-list" class="input" placeholder="value contains...">
+            <button type="button" class="icon-btn remove-row" onclick="removeRow(this)" aria-label="Remove filter">&times;</button>
+          </div>
+        {% endif %}
+      </div>
+      <datalist id="value-list"></datalist>
+
+      <button type="button" class="btn btn-ghost add-row-btn" onclick="addRow()">+ Add another key/value filter</button>
+
+      <div class="search-controls">
+        <label class="field">
+          <span class="field-label">Match</span>
+          <select name="match" class="input">
+            <option value="contains" {% if match_mode == 'contains' %}selected{% endif %}>contains</option>
+            <option value="exact" {% if match_mode == 'exact' %}selected{% endif %}>exact</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Status</span>
+          <select name="status" class="input">
+            <option value="">any</option>
+            {% for s in ['successful', 'failed', 'error', 'canceled', 'running', 'pending'] %}
+              <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Lookback (days)</span>
+          <input type="number" name="days" min="0" class="input input-narrow"
+                 value="{{ days if days else default_days }}"
+                 title="How many days of job history to scan live from AWX. Leave blank for no limit.">
+        </label>
+
+        <button type="submit" class="btn btn-primary search-submit">Search</button>
+      </div>
+
+      <p class="subtle hint">
+        Every search pages through AWX's <code>/api/v2/jobs/</code> live and matches extra_vars
+        in memory. Narrow the lookback window or add a status filter for faster results on
+        large AWX instances.
+      </p>
+    </form>
+  </section>
+
+  {% if jobs is not none %}
+    <section class="card results-card" id="results-section">
+      <div class="results-header">
+        <h2>Results</h2>
+        <span class="results-count" id="results-count">
+          {{ jobs|length }} match{{ 'es' if jobs|length != 1 else '' }}
+          {% if scanned %}&mdash; {{ scanned }} jobs scanned{% endif %}
+        </span>
+      </div>
+      <div class="table-scroll">
+        <table id="results-table">
+          <thead>
+            <tr>
+              <th data-sort-key="id" data-sort-type="number">ID</th>
+              <th data-sort-key="name" data-sort-type="string">Name</th>
+              <th data-sort-key="kind" data-sort-type="string">Type</th>
+              <th data-sort-key="template" data-sort-type="string">Template</th>
+              <th data-sort-key="status" data-sort-type="string">Status</th>
+              <th data-sort-key="created" data-sort-type="date">Created</th>
+              <th data-sort-key="extra_vars" data-sort-type="number">Extra Vars (matched)</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody">
+            {% for job in jobs %}
+              <tr>
+                <td data-value="{{ job.id }}"><a class="row-link" href="{{ url_for('job_detail', job_id=job.id) }}">{{ job.id }}</a></td>
+                <td data-value="{{ job.name or '' }}">{{ job.name }}</td>
+                <td data-value="{{ job.kind }}">{{ 'Workflow' if job.kind == 'workflow_job' else 'Job' }}</td>
+                <td data-value="{{ job.job_template_name or '' }}">{{ job.job_template_name or '' }}</td>
+                <td data-value="{{ job.status or '' }}"><span class="badge badge-{{ job.status }}">{{ job.status }}</span></td>
+                <td data-value="{{ job.created.isoformat() if job.created else '' }}">{{ job.created.strftime('%Y-%m-%d %H:%M') if job.created else '' }}</td>
+                <td data-value="{{ job.extra_vars|length }}">
+                  <div class="tag-list">
+                    {% for k, v in job.extra_vars.items() %}
+                      <span class="tag">{{ k }}<span class="tag-eq">=</span>{{ v }}</span>
+                    {% endfor %}
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="7" class="empty-cell">No jobs matched your search.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}
+

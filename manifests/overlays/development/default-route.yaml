@@ -1,0 +1,17 @@
+---
+kind: Route
+apiVersion: route.openshift.io/v1
+metadata:
+  name: awx-job-search-generic-wildcard
+spec:
+  to:
+    kind: Service
+    name: awx-job-search
+    weight: 100
+  port:
+    targetPort: http 
+  host: awx-job-search.apps.ocptest.example.com
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

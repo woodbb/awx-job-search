@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: awx-job-search
+  labels:
+    app.kubernetes.io/name: awx-job-search
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: awx-job-search
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: awx-job-search
+    spec:
+      containers:
+        - name: awx-job-search
+          image: harbor.example.com/awxjs/awx_job_search:latest
+          # Image tag is a floating tag (kustomize overlays set it to
+          # "development"/"production", not a unique per-build tag), so
+          # IfNotPresent would let a node keep running a stale cached image
+          # forever after the registry's tag is updated. Always re-pull so
+          # redeploys actually pick up the newly pushed image.
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: awx-job-search-config
+            - secretRef:
+                name: awx-job-search-secret
+          volumeMounts:
+            # NOTE: both mounts point at subdirectories (via subPath) of the
+            # *same* read-write-many PVC, so Flask-Session's file-based
+            # sessions and the background search-job store (see
+            # search_jobs_store.py) each get their own isolated directory
+            # while still being visible to every pod behind the Service --
+            # a search started on one pod can be polled from another.
+            # Flask-Session's FileSystemCache explicitly requires being the
+            # only user of its directory (it will delete unrelated files it
+            # finds there), which is why these can't share one mountPath.
+            #
+            # One-time migration note: this adds a "sessions/" subPath that
+            # didn't exist before, so any already-persisted session files
+            # sitting at the PVC root become orphaned on first rollout --
+            # everyone currently logged in gets signed out once. Sessions
+            # already expire after 30 minutes of idle time, so this is a
+            # one-time, low-impact effect of this change.
+            - name: sessions
+              mountPath: /data/sessions
+              subPath: sessions
+            - name: sessions
+              mountPath: /data/search-jobs
+              subPath: search-jobs
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+      volumes:
+        - name: sessions
+          persistentVolumeClaim:
+            claimName: awx-job-search-sessions

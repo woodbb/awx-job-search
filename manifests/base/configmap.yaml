@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: awx-job-search-config
+  labels:
+    app.kubernetes.io/name: awx-job-search
+data:
+  AWX_HOST: "https://awx.example.com"
+  AWX_VERIFY_SSL: "true"
+  # Path (inside the container) to a PEM CA bundle `requests` should trust,
+  # needed because Python's `requests`/`certifi` ignores the OS/container
+  # trust store -- adding a custom root CA via `update-ca-trust` in the image
+  # (see Dockerfile) is not enough on its own. Left unset here on purpose:
+  # the app (application/config.py) auto-detects the right combined system
+  # bundle path for whichever base image is running (RHEL/UBI:
+  # /etc/pki/tls/certs/ca-bundle.crt, Debian/Ubuntu:
+  # /etc/ssl/certs/ca-certificates.crt) and uses whichever one actually
+  # exists, so this key never needs to track the base image. Only set this
+  # explicitly if you need to point at a non-standard bundle path; set to ""
+  # to force falling back to certifi's bundled public CAs only.
+  # AWX_CA_BUNDLE: "/etc/pki/tls/certs/ca-bundle.crt"
+  AWX_REQUEST_TIMEOUT: "30"
+  AWX_PAGE_SIZE: "200"
+  # 0 = unlimited: page through every matching job AWX has, however many
+  # pages that takes, instead of silently truncating results.
+  AWX_MAX_JOBS_SCAN: "0"
+  AWX_DEFAULT_SCAN_DAYS: "7"
+  AWX_KEY_SAMPLE_SIZE: "200"
+  SESSION_FILE_DIR: "/data/sessions"
+  SESSION_FILE_THRESHOLD: "500"
+  # Persistent (PVC-backed) store for background /api/search/start jobs --
+  # see search_jobs_store.py. Must be a directory separate from
+  # SESSION_FILE_DIR (mounted at a different subPath of the same PVC in
+  # manifests/base/deployment.yaml) so a search started on one pod can be
+  # polled from any other pod behind the Service.
+  SEARCH_JOB_DIR: "/data/search-jobs"
+  SESSION_TIMEOUT_MINUTES: "30"
+  # Ingress terminates TLS, so cookies set by the app are always delivered to
+  # the browser over HTTPS — keep this "true" in every real deployment.
+  SESSION_COOKIE_SECURE: "true"

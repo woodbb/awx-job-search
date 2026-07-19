@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AWX Job Search{% endblock %}</title>
+  <meta name="job-url-template" content="{{ url_for('job_detail', job_id=999999) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    // Applied before first paint to avoid a flash of the wrong theme.
+    (function () {
+      var stored = localStorage.getItem("awx-job-search-theme");
+      var theme = stored || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark" aria-hidden="true">⚙</span>
+        <span class="brand-text">AWX Job Search</span>
+      </a>
+
+      <div class="topbar-actions">
+        {% if current_user %}
+          <div class="user-menu">
+            {% if current_awx_host %}
+              <span class="awx-host-tag" title="Currently querying this AWX instance">{{ current_awx_host }}</span>
+            {% endif %}
+            <span class="user-name">{{ current_user }}</span>
+            <form action="{{ url_for('logout') }}" method="post">
+              <button type="submit" class="btn btn-ghost logout-btn">Log out</button>
+            </form>
+          </div>
+        {% endif %}
+
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="alert-stack">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% if error %}
+        <div class="alert-stack" id="server-error-alert"><div class="alert alert-error">{{ error }}</div></div>
+      {% endif %}
+
+      <div class="alert-stack" id="js-alert-stack"></div>
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <div id="search-overlay" class="search-overlay" hidden aria-live="polite" aria-busy="true">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="search-overlay-text" class="search-overlay-text">Searching AWX jobs&hellip;</p>
+    </div>
+
+    <footer class="app-footer">
+      <span>Live AWX API queries &mdash; no local caching.</span>
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

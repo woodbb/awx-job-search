@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: awxjs
+
+resources:
+  - ../../base
+
+labels:
+  - pairs:
+      app.kubernetes.io/environment: development
+
+replicas:
+  - name: awx-job-search
+    count: 2
+
+images:
+  - name: harbor.example.com/awxjs/awx_job_search
+    newTag: development
+
+configMapGenerator:
+  - name: awx-job-search-config
+    behavior: merge
+    literals:
+      - AWX_DEFAULT_SCAN_DAYS=30
+      - AWX_MAX_JOBS_SCAN=0
+      - AWX_HOST=https://awx-dev.example.com
+
+patches:
+  - path: ingress-patch.yaml
+  - path: default-route.yaml

@@ -1,0 +1,14 @@
+venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.db
+.flask_session/
+.git/
+.gitignore
+k8s/
+README.md
+mock_awx_server.py
+.pytest_cache/
